@@ -1,0 +1,165 @@
+import java.util.Scanner;
+
+    public class Q5 {
+
+        // --- Helper Methods ---
+
+        // Convert char to integer value (e.g., 'A' -> 10, 'f' -> 15)
+        private static int charToVal(char c) {
+            if (c >= '0' && c <= '9')
+                return c - '0';
+            else if (c >= 'A' && c <= 'Z')
+                return 10 + (c - 'A');
+            else if (c >= 'a' && c <= 'z')
+                return 10 + (c - 'a');
+            else
+                return -1; // Invalid character
+        }
+
+        // Convert integer value to char (e.g., 10 -> 'a', 15 -> 'f')
+        private static char valToChar(int v) {
+            if (v >= 0 && v <= 9)
+                return (char) (v + '0');
+            else
+                return (char) (v - 10 + 'a');
+        }
+
+        // Validate if the input string is valid for the given base
+        private static boolean isValid(String num, int base) {
+            // Allow negative sign at start
+            int start = 0;
+            if (num.charAt(0) == '-') {
+                start = 1;
+                if (num.length() == 1) return false; // "-" alone is invalid
+            }
+
+            boolean decimalPointFound = false;
+
+            for (int i = start; i < num.length(); i++) {
+                char c = num.charAt(i);
+                if (c == '.') {
+                    if (decimalPointFound) return false; // Multiple dots
+                    decimalPointFound = true;
+                } else {
+                    int val = charToVal(c);
+                    if (val == -1 || val >= base) return false; // Invalid digit for this base
+                }
+            }
+            return true;
+        }
+
+        // --- Required Method 1: Convert Any Base to Base 10 ---
+        public static double convertToBaseTen(String num, int base) {
+            boolean isNegative = false;
+            if (num.charAt(0) == '-') {
+                isNegative = true;
+                num = num.substring(1); // Remove sign for processing
+            }
+
+            String integerPart;
+            String fractionalPart = "";
+
+            // Split integer and fractional parts
+            if (num.contains(".")) {
+                String[] parts = num.split("\\.");
+                integerPart = parts[0];
+                if (parts.length > 1) {
+                    fractionalPart = parts[1];
+                }
+            } else {
+                integerPart = num;
+            }
+
+            double result = 0;
+
+            // Process Integer Part (Right to Left powers)
+            long intVal = 0;
+            for (int i = 0; i < integerPart.length(); i++) {
+                char c = integerPart.charAt(i);
+                intVal = intVal * base + charToVal(c);
+            }
+            result += intVal;
+
+            // Process Fractional Part (Left to Right negative powers)
+            double fracVal = 0;
+            for (int i = 0; i < fractionalPart.length(); i++) {
+                char c = fractionalPart.charAt(i);
+                fracVal += charToVal(c) / Math.pow(base, i + 1);
+            }
+            result += fracVal;
+
+            return isNegative ? -result : result;
+        }
+
+        // --- Required Method 2: Convert Base 10 to Any Base ---
+        public static String convertFromBaseTen(double num, int base) {
+            if (num == 0) return "0";
+
+            boolean isNegative = num < 0;
+            if (isNegative) num = Math.abs(num);
+
+            // Separate integer and fractional parts
+            long integerPart = (long) num;
+            double fractionalPart = num - integerPart;
+
+            StringBuilder sb = new StringBuilder();
+
+            if (isNegative) sb.append("-");
+
+            // Convert Integer Part
+            String intStr = "";
+            if (integerPart == 0) {
+                intStr = "0";
+            } else {
+                while (integerPart > 0) {
+                    int rem = (int) (integerPart % base);
+                    intStr = valToChar(rem) + intStr; // Prepend digit
+                    integerPart /= base;
+                }
+            }
+            sb.append(intStr);
+
+            // Convert Fractional Part (up to 8 decimal places)
+            if (fractionalPart > 0) {
+                sb.append(".");
+                for (int i = 0; i < 8; i++) {
+                    if (fractionalPart == 0) break; // Stop if exact
+                    fractionalPart *= base;
+                    int digit = (int) fractionalPart;
+                    sb.append(valToChar(digit));
+                    fractionalPart -= digit;
+                }
+            }
+
+            return sb.toString();
+        }
+
+        // --- Main Method ---
+        public static void main(String[] args) {
+            Scanner sc = new Scanner(System.in);
+
+            // Input
+            System.out.print("Enter number: ");
+            String numStr = sc.next();
+
+            System.out.print("From base: ");
+            int fromBase = sc.nextInt();
+
+            System.out.print("To base: ");
+            int toBase = sc.nextInt();
+
+            // Validation
+            if (!isValid(numStr, fromBase)) {
+                System.out.println("Error: The number contains digits invalid for base " + fromBase);
+                return; // Exit program
+            }
+
+            // Logic
+            double valueInDecimal = convertToBaseTen(numStr, fromBase);
+            String result = convertFromBaseTen(valueInDecimal, toBase);
+
+            // Output
+            System.out.println("Result number: " + result);
+        }
+    }
+
